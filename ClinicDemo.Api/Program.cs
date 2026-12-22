@@ -88,11 +88,8 @@ namespace ClinicDemo.Api
             app.UseMiddleware<ExceptionHandlingMiddleware>();
 
             //swagger
-            if (app.Environment.IsDevelopment())
-            {
-                app.UseSwagger();
-                app.UseSwaggerUI();
-            }
+            app.UseSwagger();
+            app.UseSwaggerUI();
 
 
 
