@@ -201,3 +201,33 @@ Content-Type: application/json
 - Database: SQL Server على نفس الاستضافة، اسم الـ database `db89891` (نفس سكربت `01_schema.sql` بدون سطرَي `CREATE DATABASE` / `USE` لأنه موجود بالفعل، وبدون الـ seed اللي فيه `REPLACE_WITH_HASH` - الـ API بيعمل seed للدكتور `dr.ahmed` بكلمة `Passw0rd!` بنفسه أول مرة يقوم).
 
 الـ connection string ومفتاح الـ JWT مش في `appsettings.json` على السيرفر: اتحطوا كـ environment variables في لوحة الاستضافة (`ConnectionStrings__DefaultConnection` و `Jwt__Key`)، عشان الـ secrets متبقاش في الـ repo. القيم نفسها موجودة في لوحة التحكم بتاعت الموقع، مش هنا.
+
+---
+
+## 9) CORS و Swagger (اتضافوا بعد المراجعة)
+
+### CORS باسم `AngularDev`
+```csharp
+builder.Services.AddCors(o => o.AddPolicy("AngularDev", p => p
+    .WithOrigins("http://localhost:4200")
+    .AllowAnyHeader()
+    .AllowAnyMethod()));
+...
+app.UseCors("AngularDev");
+```
+- الـ Angular dev server بيشتغل على `http://localhost:4200`، والمتصفح بيمنع أي request من origin مختلف إلا لو السيرفر قال إنه مسموح. من غير الـ policy دي، أول ما الـ front-end ينده على الـ API هتلاقي CORS error في الـ console وكل حاجة تفشل.
+- **ليه named policy ومش `AllowAnyOrigin`**: لو سمحت أي origin، أي موقع يقدر ينده على الـ API من متصفح المستخدم. لما الـ front-end يترفع على دومين حقيقي، تعديل واحد بس في السطر ده يضيف الـ origin الجديد. السياسة مفتوحة في الـ headers والـ methods لأن الـ Angular بيبعت `Content-Type: application/json` و `Authorization`، ولازم يعدي `PUT` و `DELETE` كمان.
+- **`app.UseCors` قبل `UseAuthentication`**: الـ CORS لازم يرد على الـ preflight (`OPTIONS`) قبل أي حاجة تتحقق من الـ token، وإلا الـ preflight نفسه يرجع `401` والمتصفح يمنع الـ request الحقيقي. الـ `OPTIONS` مش بياخد token، فترتيبه قبل الـ authentication ضروري.
+
+### Swagger: `AddSecurityRequirement`
+- الـ `AddSecurityDefinition` لوحدها بتعرّف الـ scheme بس، يعني زرار Authorize بيظهر لكن الـ token مش بيتربط بأي operation، وكل call من Swagger بيرجع `401`.
+- الإضافة بتربط الـ scheme بكل الـ operations:
+```csharp
+c.AddSecurityRequirement(doc => new OpenApiSecurityRequirement
+{
+    { new OpenApiSecuritySchemeReference("Bearer", doc), new List<string>() }
+});
+```
+- لاحظ إن `AddSecurityRequirement` في Swashbuckle 10 بياخد `Func<OpenApiDocument, OpenApiSecurityRequirement>` مش الـ object نفسه، والـ `OpenApiSecuritySchemeReference` بياخد الـ document عشان يحل الـ reference. لو كتبتها بالطريقة القديمة (dictionary بـ `Reference`) الكود مش هيكومبايل على النسخة دي.
+- اتأكدت إن Swagger UI بيبعت الـ header فعلاً: authorize بـ token من `/api/auth/login` وبعدها `GET /api/auth/me` رجع `200` من داخل Swagger.
+- Swagger لسه Development-only زي ما كان في `Program.cs`، فالنسخة اللي على Production مش بتعرضه.

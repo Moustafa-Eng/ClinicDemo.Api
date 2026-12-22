@@ -18,6 +18,12 @@ namespace ClinicDemo.Api
             // Add services to the container.
 
             builder.Services.AddControllers();
+
+            // CORS: the Angular dev server only. A named policy, not AllowAnyOrigin.
+            builder.Services.AddCors(o => o.AddPolicy("AngularDev", p => p
+                .WithOrigins("http://localhost:4200")
+                .AllowAnyHeader()
+                .AllowAnyMethod()));
             // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
             builder.Services.AddOpenApi();
 
@@ -34,7 +40,11 @@ namespace ClinicDemo.Api
                     In = ParameterLocation.Header,
                     Description = "Paste the token only, without the word Bearer."
                 });
-                
+
+                c.AddSecurityRequirement(doc => new OpenApiSecurityRequirement
+                {
+                    { new OpenApiSecuritySchemeReference("Bearer", doc), new List<string>() }
+                });
             });
 
 
@@ -82,6 +92,8 @@ namespace ClinicDemo.Api
             }
 
 
+
+            app.UseCors("AngularDev");
 
             // Middleware For JWT
             app.UseAuthentication();
