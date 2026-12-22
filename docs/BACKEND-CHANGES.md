@@ -196,7 +196,7 @@ Content-Type: application/json
 الـ API مرفوع وشغال على استضافة MonsterASP (نفس الحساب، Free plan) عشان تقدر تجرب الـ flow من المتصفح أو Postman من غير ما تشغل SQL Server على جهازك:
 
 - الرابط: http://clinicdemo.tryasp.net
-- Swagger: http://clinicdemo.tryasp.net/swagger
+- Swagger: مش شغال على النسخة المرفوعة لأن `Program.cs` بيفعّله في Development بس، والسيرفر شغال Production. لو عايزه للتجربة، ضيف environment variable اسمها `ASPNETCORE_ENVIRONMENT` بقيمة `Development` من Scripting > Environment variables واعمل restart.
 - Health: http://clinicdemo.tryasp.net/api/health
 - Database: SQL Server على نفس الاستضافة، اسم الـ database `db89891` (نفس سكربت `01_schema.sql` بدون سطرَي `CREATE DATABASE` / `USE` لأنه موجود بالفعل، وبدون الـ seed اللي فيه `REPLACE_WITH_HASH` - الـ API بيعمل seed للدكتور `dr.ahmed` بكلمة `Passw0rd!` بنفسه أول مرة يقوم).
 
