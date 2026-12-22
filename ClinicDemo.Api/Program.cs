@@ -19,9 +19,12 @@ namespace ClinicDemo.Api
 
             builder.Services.AddControllers();
 
-            // CORS: the Angular dev server only. A named policy, not AllowAnyOrigin.
+            // CORS: the Angular dev server and the deployed front end only. A named policy, not AllowAnyOrigin.
             builder.Services.AddCors(o => o.AddPolicy("AngularDev", p => p
-                .WithOrigins("http://localhost:4200")
+                .WithOrigins(
+                    "http://localhost:4200",
+                    "http://clinicdemo-web.doasp.net",
+                    "https://clinicdemo-web.doasp.net")
                 .AllowAnyHeader()
                 .AllowAnyMethod()));
             // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
