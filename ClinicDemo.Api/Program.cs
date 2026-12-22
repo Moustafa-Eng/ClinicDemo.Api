@@ -1,4 +1,5 @@
 
+using ClinicDemo.Api.Middleware;
 using ClinicDemo.Data.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -69,6 +70,9 @@ namespace ClinicDemo.Api
 
 
             var app = builder.Build();
+
+            // One JSON shape for any unhandled exception
+            app.UseMiddleware<ExceptionHandlingMiddleware>();
 
             //swagger
             if (app.Environment.IsDevelopment())

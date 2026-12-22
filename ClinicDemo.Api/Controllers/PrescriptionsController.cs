@@ -62,6 +62,68 @@ namespace ClinicDemo.Api.Controllers
             return Ok(list);
         }
 
+        [HttpGet("{id:int}")]
+        public async Task<IActionResult> GetById(int id)
+        {
+            var doctorId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+
+            var rx = await _db.Prescriptions.AsNoTracking()
+                .Where(p => p.Id == id && p.Patient.DoctorId == doctorId)
+                .Select(p => new
+                {
+                    p.Id,
+                    p.PatientId,
+                    p.Medication,
+                    p.Dose,
+                    p.Notes,
+                    p.CreatedAt
+                })
+                .FirstOrDefaultAsync();
+
+            if (rx is null)
+                return NotFound();
+
+            return Ok(rx);
+        }
+
+        [HttpPut("{id:int}")]
+        public async Task<IActionResult> Update(int id, [FromBody] UpdatePrescriptionRequest request)
+        {
+            var doctorId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+
+            var rx = await _db.Prescriptions
+                .FirstOrDefaultAsync(p => p.Id == id && p.Patient.DoctorId == doctorId);
+
+            if (rx is null)
+                return NotFound();
+
+            if (string.IsNullOrWhiteSpace(request.Medication))
+                return BadRequest(new { message = "Medication is required." });
+
+            rx.Medication = request.Medication.Trim();
+            rx.Dose = request.Dose;
+            rx.Notes = request.Notes;
+
+            await _db.SaveChangesAsync();
+            return NoContent();
+        }
+
+        [HttpDelete("{id:int}")]
+        public async Task<IActionResult> Delete(int id)
+        {
+            var doctorId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+
+            var rx = await _db.Prescriptions
+                .FirstOrDefaultAsync(p => p.Id == id && p.Patient.DoctorId == doctorId);
+
+            if (rx is null)
+                return NotFound();
+
+            _db.Prescriptions.Remove(rx);
+            await _db.SaveChangesAsync();
+            return NoContent();
+        }
+
         [HttpGet("{id:int}/print")]
         public async Task<IActionResult> Print(int id)
         {

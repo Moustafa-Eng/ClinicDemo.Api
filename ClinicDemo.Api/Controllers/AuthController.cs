@@ -41,6 +41,54 @@ namespace ClinicDemo.Api.Controllers
             return Ok(new { token = CreateToken(doctor), doctor.FullName });
         }
 
+        [HttpPost("register")]
+        [AllowAnonymous]
+        public async Task<IActionResult> Register([FromBody] RegisterRequest request)
+        {
+            if (string.IsNullOrWhiteSpace(request.Username) || string.IsNullOrWhiteSpace(request.Password) || string.IsNullOrWhiteSpace(request.FullName))
+                return BadRequest(new { message = "Username, password and full name are required." });
+
+            if (request.Password.Length < 6)
+                return BadRequest(new { message = "Password must be at least 6 characters." });
+
+            var username = request.Username.Trim();
+
+            var usernameTaken = await _db.Doctors.AsNoTracking()
+                .AnyAsync(d => d.Username == username);
+
+            if (usernameTaken)
+                return Conflict(new { message = "This username is already taken." });
+
+            var doctor = new Doctor
+            {
+                Username = username,
+                FullName = request.FullName.Trim(),
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password)
+            };
+
+            _db.Doctors.Add(doctor);
+            await _db.SaveChangesAsync();
+
+            return Ok(new { token = CreateToken(doctor), doctor.FullName });
+        }
+
+        [HttpGet("me")]
+        [Authorize]
+        public async Task<IActionResult> Me()
+        {
+            var doctorId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+            var doctor = await _db.Doctors.AsNoTracking()
+                .Where(d => d.Id == doctorId)
+                .Select(d => new { d.Id, d.Username, d.FullName })
+                .FirstOrDefaultAsync();
+
+            if (doctor is null)
+                return NotFound(new { message = "Doctor not found." });
+
+            return Ok(doctor);
+        }
+
         private string CreateToken(Doctor doctor)
         {
             var jwt = _config.GetSection("Jwt");
